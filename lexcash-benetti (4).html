@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a2744">
+<meta name="description" content="LexCash — Gestão Financeira Jurídica — Benetti Advocacia">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LexCash">
+<title>LexCash — Benetti Advocacia</title>
+<style>
+  :root {
+    --navy:#1a2744;--navy-light:#243258;--gold:#c9a84c;--gold-light:#e2c178;
+    --cream:#f7f5ef;--white:#ffffff;--gray-50:#f9f8f6;--gray-100:#f0ede6;
+    --gray-200:#e2ddd4;--gray-400:#9e9890;--gray-600:#6b6560;--gray-800:#3a3730;
+    --success:#1a6e4a;--success-bg:#e8f5ee;--danger:#8b2020;--danger-bg:#fdeaea;
+    --warning:#7a5010;--warning-bg:#fdf3e0;--info:#1a3d6e;--info-bg:#e8eef8;
+    --radius:10px;--radius-lg:16px;--shadow:0 2px 12px rgba(26,39,68,0.10);--shadow-lg:0 4px 24px rgba(26,39,68,0.16);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Georgia',serif;background:var(--cream);color:var(--gray-800);min-height:100vh;}
+  .topbar{background:var(--navy);color:var(--white);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-lg);}
+  .topbar-brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:bold;letter-spacing:0.5px;color:var(--gold-light);}
+  .topbar-brand span{color:var(--white);font-weight:300;font-size:13px;margin-left:4px;}
+  .sync-status{display:flex;align-items:center;gap:6px;font-size:12px;font-family:'Arial',sans-serif;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.2);}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:#aaa;flex-shrink:0;}
+  .sync-dot.online{background:#4caf50;animation:pulse 2s infinite;}
+  .sync-dot.syncing{background:var(--gold);animation:pulse 0.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+  .topbar-actions{display:flex;align-items:center;gap:10px;}
+  .btn-notif{background:transparent;border:1px solid rgba(201,168,76,0.4);color:var(--gold-light);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;}
+  .btn-notif:hover{background:rgba(201,168,76,0.15);}
+  .badge-count{background:var(--gold);color:var(--navy);border-radius:10px;padding:1px 7px;font-size:11px;font-weight:bold;}
+  .layout{display:flex;min-height:calc(100vh - 56px);}
+  .sidebar{width:220px;background:var(--navy-light);flex-shrink:0;display:flex;flex-direction:column;padding:16px 0;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:rgba(255,255,255,0.7);font-size:14px;cursor:pointer;transition:all 0.2s;border-left:3px solid transparent;font-family:'Arial',sans-serif;}
+  .nav-item:hover{background:rgba(255,255,255,0.08);color:var(--white);}
+  .nav-item.active{background:rgba(201,168,76,0.15);color:var(--gold-light);border-left-color:var(--gold);}
+  .nav-icon{font-size:18px;}
+  .nav-section{font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:1.5px;padding:16px 20px 6px;font-family:'Arial',sans-serif;}
+  .main{flex:1;padding:24px;overflow-y:auto;}
+  .page{display:none;}.page.active{display:block;}
+  .page-title{font-size:22px;color:var(--navy);margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px;}
+  .card{background:var(--white);border-radius:var(--radius-lg);padding:18px 20px;box-shadow:var(--shadow);border:1px solid var(--gray-100);}
+  .card-label{font-size:12px;color:var(--gray-400);font-family:'Arial',sans-serif;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;}
+  .card-value{font-size:24px;font-weight:bold;color:var(--navy);}
+  .card-value.success{color:var(--success);}.card-value.danger{color:var(--danger);}.card-value.warning{color:var(--warning);}
+  .card-sub{font-size:12px;color:var(--gray-400);font-family:'Arial',sans-serif;margin-top:4px;}
+  .table-wrap{background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow);border:1px solid var(--gray-100);overflow:hidden;margin-bottom:24px;}
+  .table-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid var(--gray-100);}
+  .table-title{font-size:15px;font-weight:bold;color:var(--navy);}
+  table{width:100%;border-collapse:collapse;font-family:'Arial',sans-serif;font-size:13px;}
+  th{background:var(--gray-50);color:var(--gray-600);font-weight:600;text-align:left;padding:10px 16px;border-bottom:1px solid var(--gray-200);font-size:12px;text-transform:uppercase;letter-spacing:0.5px;}
+  td{padding:12px 16px;border-bottom:1px solid var(--gray-100);color:var(--gray-800);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}tr:hover td{background:var(--gray-50);}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;font-family:'Arial',sans-serif;}
+  .badge-success{background:var(--success-bg);color:var(--success);}
+  .badge-danger{background:var(--danger-bg);color:var(--danger);}
+  .badge-warning{background:var(--warning-bg);color:var(--warning);}
+  .badge-info{background:var(--info-bg);color:var(--info);}
+  .badge-gray{background:var(--gray-100);color:var(--gray-600);}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13px;cursor:pointer;border:none;font-family:'Arial',sans-serif;transition:all 0.2s;font-weight:600;}
+  .btn-primary{background:var(--navy);color:var(--white);}
+  .btn-primary:hover{background:var(--navy-light);}
+  .btn-gold{background:var(--gold);color:var(--navy);}
+  .btn-gold:hover{background:var(--gold-light);}
+  .btn-outline{background:transparent;border:1px solid var(--gray-200);color:var(--gray-600);}
+  .btn-outline:hover{border-color:var(--navy);color:var(--navy);}
+  .btn-sm{padding:5px 12px;font-size:12px;}
+  .btn-danger{background:var(--danger-bg);color:var(--danger);border:1px solid #f5b5b5;}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
+  .form-group{display:flex;flex-direction:column;gap:5px;}
+  .form-group label{font-size:12px;color:var(--gray-600);font-family:'Arial',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+  .form-control{padding:9px 12px;border:1px solid var(--gray-200);border-radius:8px;font-size:14px;font-family:'Arial',sans-serif;color:var(--gray-800);background:var(--white);transition:border 0.2s;}
+  .form-control:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(26,39,68,0.08);}
+  select.form-control{cursor:pointer;}
+  .form-actions{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;}
+  .form-card{background:var(--white);border-radius:var(--radius-lg);padding:22px 24px;box-shadow:var(--shadow);border:1px solid var(--gray-100);margin-bottom:24px;}
+  .form-section-title{font-size:14px;color:var(--gold);font-weight:bold;margin-bottom:16px;font-family:'Arial',sans-serif;text-transform:uppercase;letter-spacing:0.8px;display:flex;align-items:center;gap:6px;}
+  .alert{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-radius:var(--radius);margin-bottom:12px;font-family:'Arial',sans-serif;font-size:13px;}
+  .alert-danger{background:var(--danger-bg);border:1px solid #f5b5b5;color:var(--danger);}
+  .alert-warning{background:var(--warning-bg);border:1px solid #f0cc8a;color:var(--warning);}
+  .alert-success{background:var(--success-bg);border:1px solid #a8dcc0;color:var(--success);}
+  .alert-icon{font-size:20px;flex-shrink:0;}
+  .alert-body strong{display:block;margin-bottom:2px;font-size:14px;}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,44,0.55);z-index:1000;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--white);border-radius:var(--radius-lg);padding:28px;width:520px;max-width:95vw;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;}
+  .modal-title{font-size:18px;color:var(--navy);margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--gray-100);}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;}
+  .parcela-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gray-50);border-radius:8px;margin-bottom:6px;font-family:'Arial',sans-serif;font-size:13px;}
+  .parcela-num{width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex-shrink:0;}
+  .parcela-info{flex:1;}
+  .parcela-valor{font-weight:bold;color:var(--navy);}
+  #toast-container{position:fixed;bottom:24px;right:24px;z-index:2000;display:flex;flex-direction:column;gap:8px;}
+  .toast{background:var(--navy);color:var(--white);padding:12px 20px;border-radius:10px;font-family:'Arial',sans-serif;font-size:13px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;min-width:280px;animation:slideIn 0.3s;}
+  .toast.success{background:var(--success);}.toast.warning{background:#7a5010;}
+  @keyframes slideIn{from{transform:translateX(120%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media(max-width:700px){.two-col{grid-template-columns:1fr;}.sidebar{display:none;}}
+  .separator{border:none;border-top:1px solid var(--gray-100);margin:16px 0;}
+  .chip{display:inline-flex;align-items:center;gap:4px;background:var(--info-bg);color:var(--info);padding:3px 10px;border-radius:20px;font-size:11px;font-family:'Arial',sans-serif;}
+  .progress-bar{height:6px;background:var(--gray-100);border-radius:3px;overflow:hidden;margin-top:6px;}
+  .progress-fill{height:100%;border-radius:3px;background:var(--gold);transition:width 0.4s;}
+  .empty-state{text-align:center;padding:40px;color:var(--gray-400);font-family:'Arial',sans-serif;}
+  .empty-state .big{font-size:40px;margin-bottom:8px;}
+  .ml-auto{margin-left:auto;}.text-right{text-align:right;}
+  .text-small{font-size:12px;color:var(--gray-400);font-family:'Arial',sans-serif;}
+  .loading-overlay{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;color:var(--white);}
+  .loading-logo{font-size:48px;margin-bottom:16px;}
+  .loading-text{font-size:18px;color:var(--gold-light);margin-bottom:8px;}
+  .loading-sub{font-size:13px;color:rgba(255,255,255,0.5);font-family:'Arial',sans-serif;}
+  .spinner{width:40px;height:40px;border:3px solid rgba(201,168,76,0.3);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin-top:20px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="loading-logo">⚖️</div>
+  <div class="loading-text">LexCash — Benetti Advocacia</div>
+  <div class="loading-sub">Conectando ao banco de dados...</div>
+  <div class="spinner"></div>
+</div>
+
+<div class="topbar">
+  <div class="topbar-brand">⚖️ LexCash <span>Benetti Advocacia</span></div>
+  <div class="topbar-actions">
+    <div class="sync-status" id="sync-status">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-text" style="color:rgba(255,255,255,0.6);">Conectando...</span>
+    </div>
+    <button class="btn-notif" onclick="openModal('modal-email')">📧 E-mail <span class="badge-count" id="email-badge">0</span></button>
+    <button class="btn-notif" onclick="showPage('alertas')">🔔 Alertas <span class="badge-count" id="alert-badge">0</span></button>
+  </div>
+</div>
+
+<div class="layout">
+<div class="sidebar">
+  <div class="nav-section">Principal</div>
+  <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span> Dashboard</div>
+  <div class="nav-item" onclick="showPage('alertas')"><span class="nav-icon">🔔</span> Alertas</div>
+  <div class="nav-section">Cobranças</div>
+  <div class="nav-item" onclick="showPage('boletos')"><span class="nav-icon">🧾</span> Boletos</div>
+  <div class="nav-item" onclick="showPage('parcelamentos')"><span class="nav-icon">📋</span> Parcelamentos</div>
+  <div class="nav-section">Financeiro</div>
+  <div class="nav-item" onclick="showPage('clientes')"><span class="nav-icon">👥</span> Clientes</div>
+  <div class="nav-item" onclick="showPage('despesas')"><span class="nav-icon">💸</span> Despesas</div>
+  <div class="nav-item" onclick="showPage('caixa')"><span class="nav-icon">💰</span> Fluxo de Caixa</div>
+  <div class="nav-section">Config.</div>
+  <div class="nav-item" onclick="showPage('config')"><span class="nav-icon">⚙️</span> E-mail / Config.</div>
+</div>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="page-title"><span>📊</span> Dashboard</div>
+  <div class="cards-grid" id="dashboard-cards"></div>
+  <div class="two-col">
+    <div class="table-wrap">
+      <div class="table-header"><span class="table-title">⚠️ Vencendo em 7 dias</span></div>
+      <table><thead><tr><th>Cliente</th><th>Valor</th><th>Vence</th></tr></thead>
+      <tbody id="dash-vencendo"></tbody></table>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header"><span class="table-title">❌ Em Atraso</span></div>
+      <table><thead><tr><th>Cliente</th><th>Valor</th><th>Dias</th></tr></thead>
+      <tbody id="dash-atraso"></tbody></table>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><span class="table-title">📈 Últimas Movimentações</span>
+      <button class="btn btn-sm btn-outline" onclick="showPage('caixa')">Ver tudo</button>
+    </div>
+    <table><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th class="text-right">Valor</th></tr></thead>
+    <tbody id="dash-mov"></tbody></table>
+  </div>
+</div>
+
+<!-- ALERTAS -->
+<div class="page" id="page-alertas">
+  <div class="page-title"><span>🔔</span> Alertas e Notificações</div>
+  <div id="alertas-list"></div>
+</div>
+
+<!-- BOLETOS -->
+<div class="page" id="page-boletos">
+  <div class="page-title"><span>🧾</span> Boletos e Cobranças</div>
+  <div class="form-card">
+    <div class="form-section-title">➕ Novo Boleto / Cobrança</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Cliente</label>
+        <select class="form-control" id="b-cliente"><option value="">Selecione...</option></select></div>
+      <div class="form-group"><label>Descrição / Serviço</label>
+        <input class="form-control" id="b-desc" placeholder="Ex: Honorários jan/2025"></div>
+      <div class="form-group"><label>Valor (R$)</label>
+        <input class="form-control" type="number" id="b-valor" placeholder="0,00" min="0"></div>
+      <div class="form-group"><label>Vencimento</label>
+        <input class="form-control" type="date" id="b-venc"></div>
+      <div class="form-group"><label>Status</label>
+        <select class="form-control" id="b-status">
+          <option value="pendente">Pendente</option>
+          <option value="pago">Pago</option>
+          <option value="atrasado">Atrasado</option>
+        </select></div>
+      <div class="form-group"><label>Parcelar em</label>
+        <select class="form-control" id="b-parcelas">
+          <option value="1">À vista</option><option value="2">2x</option><option value="3">3x</option>
+          <option value="4">4x</option><option value="6">6x</option><option value="10">10x</option><option value="12">12x</option>
+        </select></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="addBoleto()">💾 Salvar Boleto</button>
+      <button class="btn btn-gold" onclick="simularParcelas()">📋 Simular Parcelas</button>
+    </div>
+    <div id="simulacao-parcelas" style="display:none;margin-top:16px;"></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header">
+      <span class="table-title">Todos os Boletos</span>
+      <select class="form-control" style="padding:5px 10px;font-size:12px;width:auto;" id="filtro-status" onchange="renderBoletos()">
+        <option value="">Todos</option><option value="pendente">Pendente</option>
+        <option value="pago">Pago</option><option value="atrasado">Atrasado</option>
+      </select>
+    </div>
+    <table><thead><tr><th>Cliente</th><th>Descrição</th><th>Vencimento</th><th>Parcela</th><th>Status</th><th class="text-right">Valor</th><th></th></tr></thead>
+    <tbody id="boletos-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- PARCELAMENTOS -->
+<div class="page" id="page-parcelamentos">
+  <div class="page-title"><span>📋</span> Parcelamentos</div>
+  <div id="parcelamentos-list"></div>
+</div>
+
+<!-- CLIENTES -->
+<div class="page" id="page-clientes">
+  <div class="page-title"><span>👥</span> Clientes</div>
+  <div class="form-card">
+    <div class="form-section-title">➕ Novo Cliente</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Nome / Razão Social</label>
+        <input class="form-control" id="c-nome" placeholder="Nome completo"></div>
+      <div class="form-group"><label>CPF / CNPJ</label>
+        <input class="form-control" id="c-doc" placeholder="000.000.000-00"></div>
+      <div class="form-group"><label>Telefone</label>
+        <input class="form-control" id="c-tel" placeholder="(00) 00000-0000"></div>
+      <div class="form-group"><label>E-mail</label>
+        <input class="form-control" id="c-email" type="email" placeholder="cliente@email.com"></div>
+      <div class="form-group"><label>Tipo</label>
+        <select class="form-control" id="c-tipo"><option value="PF">Pessoa Física</option><option value="PJ">Pessoa Jurídica</option></select></div>
+      <div class="form-group"><label>Processo / Caso</label>
+        <input class="form-control" id="c-processo" placeholder="Nº do processo (opcional)"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="addCliente()">💾 Salvar Cliente</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><span class="table-title">Clientes Cadastrados</span></div>
+    <table><thead><tr><th>Nome</th><th>CPF/CNPJ</th><th>Contato</th><th>Tipo</th><th>Saldo</th><th></th></tr></thead>
+    <tbody id="clientes-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- DESPESAS -->
+<div class="page" id="page-despesas">
+  <div class="page-title"><span>💸</span> Despesas do Escritório</div>
+  <div class="form-card">
+    <div class="form-section-title">➕ Nova Despesa</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Categoria</label>
+        <select class="form-control" id="d-cat">
+          <option>Aluguel</option><option>Salários</option><option>Água/Luz/Internet</option>
+          <option>Material de Escritório</option><option>Software/Assinaturas</option>
+          <option>Transporte</option><option>Impostos/Taxas</option><option>Outros</option>
+        </select></div>
+      <div class="form-group"><label>Descrição</label>
+        <input class="form-control" id="d-desc" placeholder="Detalhes da despesa"></div>
+      <div class="form-group"><label>Valor (R$)</label>
+        <input class="form-control" type="number" id="d-valor" placeholder="0,00" min="0"></div>
+      <div class="form-group"><label>Data</label>
+        <input class="form-control" type="date" id="d-data"></div>
+      <div class="form-group"><label>Recorrente?</label>
+        <select class="form-control" id="d-rec">
+          <option value="nao">Não</option><option value="mensal">Mensal</option><option value="anual">Anual</option>
+        </select></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="addDespesa()">💾 Registrar Despesa</button>
+    </div>
+  </div>
+  <div class="cards-grid">
+    <div class="card"><div class="card-label">Total este mês</div><div class="card-value danger" id="desp-mes">R$ 0,00</div></div>
+    <div class="card"><div class="card-label">Total este ano</div><div class="card-value warning" id="desp-ano">R$ 0,00</div></div>
+    <div class="card"><div class="card-label">Recorrentes/mês</div><div class="card-value" id="desp-rec">R$ 0,00</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><span class="table-title">Despesas Registradas</span></div>
+    <table><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Recorrente</th><th class="text-right">Valor</th><th></th></tr></thead>
+    <tbody id="despesas-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- FLUXO DE CAIXA -->
+<div class="page" id="page-caixa">
+  <div class="page-title"><span>💰</span> Fluxo de Caixa</div>
+  <div class="cards-grid" id="caixa-cards"></div>
+  <div class="form-card" style="padding:16px 20px;">
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <div class="form-group" style="margin:0;"><label>Mês</label>
+        <select class="form-control" id="caixa-mes" onchange="renderCaixa()">
+          <option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Março</option>
+          <option value="3">Abril</option><option value="4">Maio</option><option value="5">Junho</option>
+          <option value="6">Julho</option><option value="7">Agosto</option><option value="8">Setembro</option>
+          <option value="9">Outubro</option><option value="10">Novembro</option><option value="11">Dezembro</option>
+        </select></div>
+      <div class="form-group" style="margin:0;"><label>Ano</label>
+        <input class="form-control" type="number" id="caixa-ano" value="2025" onchange="renderCaixa()" style="width:90px;"></div>
+      <button class="btn btn-outline btn-sm" onclick="exportarCaixa()">📥 Exportar CSV</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><span class="table-title">Movimentações do Período</span></div>
+    <table><thead><tr><th>Data</th><th>Descrição</th><th>Cliente</th><th>Tipo</th><th class="text-right">Valor</th><th>Saldo</th></tr></thead>
+    <tbody id="caixa-tbody"></tbody></table>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><span class="table-title">📅 Previsão — Próximos 30 dias</span></div>
+    <table><thead><tr><th>Data</th><th>Descrição</th><th>Cliente</th><th>Tipo</th><th class="text-right">Valor Previsto</th></tr></thead>
+    <tbody id="caixa-previsao-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div class="page" id="page-config">
+  <div class="page-title"><span>⚙️</span> Configurações / E-mail</div>
+  <div class="form-card">
+    <div class="form-section-title">📧 Configuração de Notificações</div>
+    <div class="form-grid">
+      <div class="form-group"><label>E-mail do Escritório</label>
+        <input class="form-control" id="cfg-email" value="jessica@benettiadvocacia.adv.br" type="email"></div>
+      <div class="form-group"><label>Alertar vencimento com antecedência de</label>
+        <select class="form-control" id="cfg-dias">
+          <option value="1">1 dia antes</option><option value="3" selected>3 dias antes</option>
+          <option value="5">5 dias antes</option><option value="7">7 dias antes</option><option value="10">10 dias antes</option>
+        </select></div>
+      <div class="form-group"><label>Nome do Escritório</label>
+        <input class="form-control" id="cfg-nome" value="Benetti Advocacia"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="salvarConfig()">💾 Salvar Configurações</button>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-section-title">📬 Testar Notificação por E-mail</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Destinatário</label>
+        <input class="form-control" id="email-to" type="email" placeholder="destinatario@email.com"></div>
+      <div class="form-group"><label>Assunto</label>
+        <input class="form-control" id="email-subj" value="Lembrete de vencimento - Benetti Advocacia"></div>
+    </div>
+    <div class="form-group" style="margin-top:12px;"><label>Mensagem</label>
+      <textarea class="form-control" id="email-body" rows="4">Prezado(a) cliente,
+
+Informamos que há um boleto com vencimento próximo em seu nome. Por favor, providencie o pagamento até a data de vencimento para evitar encargos.
+
+Atenciosamente,
+Benetti Advocacia</textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-gold" onclick="enviarEmailTeste()">📧 Enviar E-mail de Teste</button>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-section-title">☁️ Sincronização Firebase</div>
+    <div style="font-family:'Arial',sans-serif;font-size:13px;color:var(--gray-600);">
+      <p style="margin-bottom:8px;">Banco de dados: <strong style="color:var(--navy);">benetti-advocacia-default-rtdb.firebaseio.com</strong></p>
+      <p style="margin-bottom:12px;">Todos os dados são sincronizados automaticamente em tempo real entre todos os dispositivos.</p>
+      <div id="sync-info" style="display:flex;align-items:center;gap:8px;">
+        <div class="sync-dot online"></div>
+        <span>Conectado e sincronizando</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- MODAIS -->
+<div class="modal-overlay" id="modal-email">
+  <div class="modal">
+    <div class="modal-title">📧 Enviar E-mail de Cobrança</div>
+    <div class="form-group"><label>Para (e-mail do cliente)</label>
+      <input class="form-control" id="m-email-to" placeholder="cliente@email.com"></div>
+    <div class="form-group" style="margin-top:10px;"><label>Assunto</label>
+      <input class="form-control" id="m-email-subj" value="Lembrete — Boleto com vencimento próximo"></div>
+    <div class="form-group" style="margin-top:10px;"><label>Mensagem</label>
+      <textarea class="form-control" id="m-email-body" rows="5"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-email')">Cancelar</button>
+      <button class="btn btn-primary" onclick="enviarEmail()">📧 Enviar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-pagar">
+  <div class="modal">
+    <div class="modal-title">✅ Registrar Pagamento</div>
+    <div class="form-group"><label>Data do Pagamento</label>
+      <input class="form-control" type="date" id="m-pag-data"></div>
+    <div class="form-group" style="margin-top:10px;"><label>Forma de Pagamento</label>
+      <select class="form-control" id="m-pag-forma">
+        <option>Boleto Bancário</option><option>PIX</option><option>Transferência</option>
+        <option>Dinheiro</option><option>Cartão</option>
+      </select></div>
+    <div class="form-group" style="margin-top:10px;"><label>Observações</label>
+      <input class="form-control" id="m-pag-obs" placeholder="Opcional"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-pagar')">Cancelar</button>
+      <button class="btn btn-gold" onclick="confirmarPagamento()">✅ Confirmar Pago</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- FIREBASE SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAjRAsMfUbnaz9VO6b4-Z8E-MA6HpX3O8U",
+  authDomain: "benetti-advocacia.firebaseapp.com",
+  databaseURL: "https://benetti-advocacia-default-rtdb.firebaseio.com",
+  projectId: "benetti-advocacia",
+  storageBucket: "benetti-advocacia.firebasestorage.app",
+  messagingSenderId: "204777791214",
+  appId: "1:204777791214:web:a75f87a808e30d5ff2ddff"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const STORE = { clientes: [], boletos: [], despesas: [], config: { email:'jessica@benettiadvocacia.adv.br', dias:3, nome:'Benetti Advocacia' } };
+
+function setSyncStatus(status) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-text');
+  if (status === 'online') { dot.className='sync-dot online'; txt.textContent='Sincronizado ✓'; txt.style.color='#4caf50'; }
+  else if (status === 'syncing') { dot.className='sync-dot syncing'; txt.textContent='Salvando...'; txt.style.color=getComputedStyle(document.documentElement).getPropertyValue('--gold-light'); }
+  else { dot.className='sync-dot'; txt.textContent='Sem conexão'; txt.style.color='#aaa'; }
+}
+
+function fmt(v){return 'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtDate(s){if(!s)return '—';const[y,m,d]=s.split('-');return`${d}/${m}/${y}`;}
+function today(){return new Date().toISOString().split('T')[0];}
+function daysUntil(dateStr){if(!dateStr)return 9999;const t=new Date();t.setHours(0,0,0,0);const d=new Date(dateStr+'T00:00:00');return Math.round((d-t)/86400000);}
+function uuid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+
+function toast(msg,type='info'){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className='toast '+(type==='success'?'success':type==='warning'?'warning':'');
+  t.innerHTML=(type==='success'?'✅':type==='warning'?'⚠️':'ℹ️')+' '+msg;
+  c.appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.toLowerCase().includes(id.substring(0,4)))n.classList.add('active');});
+  if(id==='dashboard')renderDashboard();
+  if(id==='boletos')renderBoletos();
+  if(id==='clientes')renderClientes();
+  if(id==='despesas')renderDespesas();
+  if(id==='caixa')renderCaixa();
+  if(id==='parcelamentos')renderParcelamentos();
+  if(id==='alertas')renderAlertas();
+}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+function fbSave(path, data) {
+  setSyncStatus('syncing');
+  return db.ref(path).set(data).then(()=>setSyncStatus('online')).catch(()=>setSyncStatus('offline'));
+}
+function fbDel(path) {
+  setSyncStatus('syncing');
+  return db.ref(path).remove().then(()=>setSyncStatus('online'));
+}
+
+// ---- CLIENTES ----
+function addCliente(){
+  const nome=document.getElementById('c-nome').value.trim();
+  if(!nome){toast('Informe o nome do cliente!','warning');return;}
+  const id=uuid();
+  const cli={id,nome,doc:document.getElementById('c-doc').value.trim(),tel:document.getElementById('c-tel').value.trim(),email:document.getElementById('c-email').value.trim(),tipo:document.getElementById('c-tipo').value,processo:document.getElementById('c-processo').value.trim()};
+  fbSave('clientes/'+id,cli);
+  ['c-nome','c-doc','c-tel','c-email','c-processo'].forEach(i=>document.getElementById(i).value='');
+  toast('Cliente cadastrado!','success');
+}
+function delCliente(id){if(!confirm('Remover cliente?'))return;fbDel('clientes/'+id);}
+function renderClientes(){
+  const tb=document.getElementById('clientes-tbody');
+  if(!STORE.clientes.length){tb.innerHTML='<tr><td colspan="6"><div class="empty-state"><div class="big">👥</div>Nenhum cliente cadastrado</div></td></tr>';return;}
+  tb.innerHTML=STORE.clientes.map(c=>{
+    const saldo=calcSaldoCliente(c.id);
+    return`<tr><td><strong>${c.nome}</strong>${c.processo?`<br><span class="text-small">📄 ${c.processo}</span>`:''}</td><td>${c.doc||'—'}</td><td>${c.tel||'—'}<br><span class="text-small">${c.email||''}</span></td><td><span class="badge badge-info">${c.tipo}</span></td><td><span class="badge badge-${saldo>=0?'success':'danger'}">${fmt(saldo)}</span></td><td><button class="btn btn-sm btn-danger" onclick="delCliente('${c.id}')">🗑</button></td></tr>`;
+  }).join('');
+}
+function calcSaldoCliente(cid){
+  const pago=STORE.boletos.filter(b=>b.clienteId===cid&&b.status==='pago').reduce((s,b)=>s+Number(b.valor),0);
+  const total=STORE.boletos.filter(b=>b.clienteId===cid).reduce((s,b)=>s+Number(b.valor),0);
+  return pago-total;
+}
+function updateClienteSelect(){
+  const sel=document.getElementById('b-cliente');
+  sel.innerHTML='<option value="">Selecione...</option>'+STORE.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+}
+
+// ---- BOLETOS ----
+function addBoleto(){
+  const cid=document.getElementById('b-cliente').value;
+  const desc=document.getElementById('b-desc').value.trim();
+  const valor=parseFloat(document.getElementById('b-valor').value);
+  const venc=document.getElementById('b-venc').value;
+  const status=document.getElementById('b-status').value;
+  const parcelas=parseInt(document.getElementById('b-parcelas').value);
+  if(!cid){toast('Selecione um cliente!','warning');return;}
+  if(!desc){toast('Informe a descrição!','warning');return;}
+  if(!valor||valor<=0){toast('Valor inválido!','warning');return;}
+  if(!venc){toast('Informe o vencimento!','warning');return;}
+  const vp=valor/parcelas;
+  const pid=uuid();
+  for(let i=0;i<parcelas;i++){
+    const d=new Date(venc+'T00:00:00');d.setMonth(d.getMonth()+i);
+    const vencP=d.toISOString().split('T')[0];
+    const id=uuid();
+    fbSave('boletos/'+id,{id,parcelamentoId:parcelas>1?pid:null,clienteId:cid,desc:desc+(parcelas>1?` (${i+1}/${parcelas})`:''),valor:vp.toFixed(2),vencimento:vencP,status:i===0?status:'pendente',parcelaNum:i+1,totalParcelas:parcelas,criadoEm:today()});
+  }
+  ['b-desc','b-valor','b-venc'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('simulacao-parcelas').style.display='none';
+  toast(parcelas>1?`${parcelas} parcelas geradas!`:'Boleto cadastrado!','success');
+}
+function simularParcelas(){
+  const valor=parseFloat(document.getElementById('b-valor').value);
+  const venc=document.getElementById('b-venc').value;
+  const parcelas=parseInt(document.getElementById('b-parcelas').value);
+  if(!valor||!venc){toast('Preencha valor e vencimento!','warning');return;}
+  const vp=valor/parcelas;
+  const rows=[];
+  for(let i=0;i<parcelas;i++){const d=new Date(venc+'T00:00:00');d.setMonth(d.getMonth()+i);rows.push(`<div class="parcela-row"><div class="parcela-num">${i+1}</div><div class="parcela-info"><strong>${fmtDate(d.toISOString().split('T')[0])}</strong></div><div class="parcela-valor">${fmt(vp)}</div></div>`);}
+  const wrap=document.getElementById('simulacao-parcelas');
+  wrap.innerHTML=`<div class="form-section-title">📋 Prévia (Total: ${fmt(valor)})</div>`+rows.join('');
+  wrap.style.display='block';
+}
+function renderBoletos(){
+  const filtro=document.getElementById('filtro-status').value;
+  const lista=filtro?STORE.boletos.filter(b=>b.status===filtro):STORE.boletos;
+  const tb=document.getElementById('boletos-tbody');
+  if(!lista.length){tb.innerHTML='<tr><td colspan="7"><div class="empty-state"><div class="big">🧾</div>Nenhum boleto encontrado</div></td></tr>';return;}
+  const sorted=[...lista].sort((a,b)=>a.vencimento>b.vencimento?1:-1);
+  tb.innerHTML=sorted.map(b=>{
+    const cli=STORE.clientes.find(c=>c.id===b.clienteId);
+    const days=daysUntil(b.vencimento);
+    const rowStyle=b.status==='atrasado'||(b.status==='pendente'&&days<0)?'style="background:#fff6f6"':b.status==='pendente'&&days<=7?'style="background:#fffbf0"':'';
+    const badge=b.status==='pago'?'badge-success':b.status==='atrasado'?'badge-danger':'badge-warning';
+    const parc=b.totalParcelas>1?`<span class="chip">${b.parcelaNum}/${b.totalParcelas}</span>`:'—';
+    return`<tr ${rowStyle}><td>${cli?cli.nome:'—'}</td><td>${b.desc}</td><td>${fmtDate(b.vencimento)}${days<0&&b.status!=='pago'?`<br><span class="badge badge-danger" style="font-size:10px;">${Math.abs(days)}d atraso</span>`:days<=7&&days>=0&&b.status!=='pago'?`<br><span class="badge badge-warning" style="font-size:10px;">vence em ${days}d</span>`:''}</td><td>${parc}</td><td><span class="badge ${badge}">${b.status.charAt(0).toUpperCase()+b.status.slice(1)}</span></td><td class="text-right"><strong>${fmt(b.valor)}</strong></td><td style="white-space:nowrap;">${b.status!=='pago'?`<button class="btn btn-sm btn-gold" onclick="abrirPagar('${b.id}')">✅ Pagar</button>`:''}<button class="btn btn-sm btn-outline" style="margin-left:4px;" onclick="emailCobranca('${b.id}')">📧</button><button class="btn btn-sm btn-danger" style="margin-left:4px;" onclick="delBoleto('${b.id}')">🗑</button></td></tr>`;
+  }).join('');
+}
+let pagandoId=null;
+function abrirPagar(id){pagandoId=id;document.getElementById('m-pag-data').value=today();openModal('modal-pagar');}
+function confirmarPagamento(){
+  const b=STORE.boletos.find(b=>b.id===pagandoId);
+  if(b){const upd={...b,status:'pago',pagtoData:document.getElementById('m-pag-data').value,pagtoForma:document.getElementById('m-pag-forma').value};fbSave('boletos/'+b.id,upd);}
+  closeModal('modal-pagar');toast('Pagamento registrado!','success');
+}
+function delBoleto(id){if(!confirm('Remover boleto?'))return;fbDel('boletos/'+id);}
+function emailCobranca(id){
+  const b=STORE.boletos.find(b=>b.id===id);
+  const cli=b?STORE.clientes.find(c=>c.id===b.clienteId):null;
+  const to=cli&&cli.email?cli.email:'';
+  const subj='Lembrete de Cobranca - Benetti Advocacia';
+  const nm=cli?cli.nome:'cliente';
+  const desc=b?b.desc:'';
+  const val=b?fmt(b.valor):'';
+  const dt=b?fmtDate(b.vencimento):'';
+  const body='Prezado(a) '+nm+',\n\nInformamos que o boleto '+desc+' no valor de '+val+' vence em '+dt+'.\n\nPor favor, efetue o pagamento ate a data indicada.\n\nAtenciosamente,\nBenetti Advocacia';
+  if(to){abrirGmail(to,subj,body);toast('Gmail aberto com a cobranca preenchida!','success');}
+  else{document.getElementById('m-email-to').value='';document.getElementById('m-email-subj').value=subj;document.getElementById('m-email-body').value=body;openModal('modal-email');toast('Cliente sem e-mail cadastrado — preencha manualmente','warning');}
+}
+
+// ---- DESPESAS ----
+function addDespesa(){
+  const desc=document.getElementById('d-desc').value.trim();
+  const valor=parseFloat(document.getElementById('d-valor').value);
+  const data=document.getElementById('d-data').value;
+  if(!desc){toast('Informe a descrição!','warning');return;}
+  if(!valor||valor<=0){toast('Valor inválido!','warning');return;}
+  if(!data){toast('Informe a data!','warning');return;}
+  const id=uuid();
+  fbSave('despesas/'+id,{id,cat:document.getElementById('d-cat').value,desc,valor:valor.toFixed(2),data,rec:document.getElementById('d-rec').value});
+  document.getElementById('d-desc').value='';document.getElementById('d-valor').value='';
+  toast('Despesa registrada!','success');
+}
+function delDespesa(id){if(!confirm('Remover despesa?'))return;fbDel('despesas/'+id);}
+function renderDespesas(){
+  const tb=document.getElementById('despesas-tbody');
+  const now=new Date();const m=now.getMonth(),a=now.getFullYear();
+  const mes=STORE.despesas.filter(d=>{const dt=new Date(d.data);return dt.getMonth()===m&&dt.getFullYear()===a;});
+  const ano=STORE.despesas.filter(d=>new Date(d.data).getFullYear()===a);
+  document.getElementById('desp-mes').textContent=fmt(mes.reduce((s,d)=>s+Number(d.valor),0));
+  document.getElementById('desp-ano').textContent=fmt(ano.reduce((s,d)=>s+Number(d.valor),0));
+  document.getElementById('desp-rec').textContent=fmt(STORE.despesas.filter(d=>d.rec==='mensal').reduce((s,d)=>s+Number(d.valor),0));
+  if(!STORE.despesas.length){tb.innerHTML='<tr><td colspan="6"><div class="empty-state"><div class="big">💸</div>Nenhuma despesa registrada</div></td></tr>';return;}
+  tb.innerHTML=[...STORE.despesas].sort((a,b)=>a.data<b.data?1:-1).map(d=>`<tr><td>${fmtDate(d.data)}</td><td><span class="badge badge-gray">${d.cat}</span></td><td>${d.desc}</td><td>${d.rec==='nao'?'—':d.rec==='mensal'?'<span class="chip">🔄 Mensal</span>':'<span class="chip">📅 Anual</span>'}</td><td class="text-right"><strong style="color:var(--danger);">${fmt(d.valor)}</strong></td><td><button class="btn btn-sm btn-danger" onclick="delDespesa('${d.id}')">🗑</button></td></tr>`).join('');
+}
+
+// ---- FLUXO DE CAIXA ----
+function renderCaixa(){
+  const mes=parseInt(document.getElementById('caixa-mes').value);
+  const ano=parseInt(document.getElementById('caixa-ano').value);
+  const movs=[];
+  STORE.boletos.filter(b=>b.status==='pago'&&b.pagtoData).forEach(b=>{
+    const d=new Date(b.pagtoData);if(d.getMonth()===mes&&d.getFullYear()===ano){
+      const cli=STORE.clientes.find(c=>c.id===b.clienteId);
+      movs.push({data:b.pagtoData,desc:b.desc,cliente:cli?cli.nome:'—',tipo:'Recebimento',valor:Number(b.valor),sinal:1});
+    }
+  });
+  STORE.despesas.forEach(d=>{
+    const dt=new Date(d.data);if(dt.getMonth()===mes&&dt.getFullYear()===ano)
+      movs.push({data:d.data,desc:d.desc,cliente:d.cat,tipo:'Despesa',valor:Number(d.valor),sinal:-1});
+  });
+  movs.sort((a,b)=>a.data>b.data?1:-1);
+  const totalRec=movs.filter(m=>m.sinal>0).reduce((s,m)=>s+m.valor,0);
+  const totalDesp=movs.filter(m=>m.sinal<0).reduce((s,m)=>s+m.valor,0);
+  const saldoLiq=totalRec-totalDesp;
+  document.getElementById('caixa-cards').innerHTML=`
+    <div class="card"><div class="card-label">Recebimentos</div><div class="card-value success">${fmt(totalRec)}</div></div>
+    <div class="card"><div class="card-label">Despesas</div><div class="card-value danger">${fmt(totalDesp)}</div></div>
+    <div class="card"><div class="card-label">Saldo Líquido</div><div class="card-value ${saldoLiq>=0?'success':'danger'}">${fmt(saldoLiq)}</div></div>
+    <div class="card"><div class="card-label">Movimentações</div><div class="card-value">${movs.length}</div></div>`;
+  const tb=document.getElementById('caixa-tbody');
+  let saldo=0;
+  tb.innerHTML=movs.length?movs.map(m=>{saldo+=m.sinal*m.valor;return`<tr><td>${fmtDate(m.data)}</td><td>${m.desc}</td><td>${m.cliente}</td><td><span class="badge ${m.sinal>0?'badge-success':'badge-danger'}">${m.tipo}</span></td><td class="text-right" style="color:${m.sinal>0?'var(--success)':'var(--danger)'}"><strong>${m.sinal>0?'+':'-'}${fmt(m.valor)}</strong></td><td class="text-right" style="color:${saldo>=0?'var(--success)':'var(--danger)'}">${fmt(saldo)}</td></tr>`;}).join(''):'<tr><td colspan="6"><div class="empty-state"><div class="big">💰</div>Sem movimentações neste período</div></td></tr>';
+  const hoje=new Date();hoje.setHours(0,0,0,0);const limite=new Date(hoje);limite.setDate(limite.getDate()+30);
+  const prev=STORE.boletos.filter(b=>{if(b.status==='pago')return false;const d=new Date(b.vencimento+'T00:00:00');return d>=hoje&&d<=limite;});
+  const ptb=document.getElementById('caixa-previsao-tbody');
+  ptb.innerHTML=prev.length?prev.sort((a,b)=>a.vencimento>b.vencimento?1:-1).map(b=>{const cli=STORE.clientes.find(c=>c.id===b.clienteId);return`<tr><td>${fmtDate(b.vencimento)}</td><td>${b.desc}</td><td>${cli?cli.nome:'—'}</td><td><span class="badge badge-warning">Pendente</span></td><td class="text-right"><strong>${fmt(b.valor)}</strong></td></tr>`;}).join(''):'<tr><td colspan="5"><div class="empty-state"><div class="big">📅</div>Sem previsões nos próximos 30 dias</div></td></tr>';
+}
+function exportarCaixa(){
+  const mes=parseInt(document.getElementById('caixa-mes').value);
+  const ano=parseInt(document.getElementById('caixa-ano').value);
+  const rows=[];
+  STORE.boletos.filter(b=>b.status==='pago'&&b.pagtoData).forEach(b=>{const d=new Date(b.pagtoData);if(d.getMonth()===mes&&d.getFullYear()===ano){const cli=STORE.clientes.find(c=>c.id===b.clienteId);rows.push([b.pagtoData,b.desc,cli?cli.nome:'—','Recebimento',b.valor]);}});
+  STORE.despesas.forEach(d=>{const dt=new Date(d.data);if(dt.getMonth()===mes&&dt.getFullYear()===ano)rows.push([d.data,d.desc,d.cat,'Despesa','-'+d.valor]);});
+  rows.sort((a,b)=>a[0]>b[0]?1:-1);
+  const csv='Data,Descrição,Cliente/Cat,Tipo,Valor\n'+rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=`fluxo_${mes+1}_${ano}.csv`;a.click();
+  toast('CSV exportado!','success');
+}
+
+// ---- PARCELAMENTOS ----
+function renderParcelamentos(){
+  const wrap=document.getElementById('parcelamentos-list');
+  const grupos={};
+  STORE.boletos.filter(b=>b.parcelamentoId).forEach(b=>{if(!grupos[b.parcelamentoId])grupos[b.parcelamentoId]=[];grupos[b.parcelamentoId].push(b);});
+  const ids=Object.keys(grupos);
+  if(!ids.length){wrap.innerHTML='<div class="empty-state"><div class="big">📋</div>Nenhum parcelamento cadastrado</div>';return;}
+  wrap.innerHTML=ids.map(pid=>{
+    const parts=grupos[pid].sort((a,b)=>a.parcelaNum-b.parcelaNum);
+    const cli=STORE.clientes.find(c=>c.id===parts[0].clienteId);
+    const total=parts.reduce((s,p)=>s+Number(p.valor),0);
+    const pagas=parts.filter(p=>p.status==='pago').length;
+    const pct=Math.round(pagas/parts.length*100);
+    return`<div class="form-card" style="margin-bottom:16px;"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><strong style="font-size:15px;color:var(--navy);">${cli?cli.nome:'—'}</strong><span class="text-small" style="margin-left:8px;">${parts[0].desc.replace(/ \(\d+\/\d+\)$/,'')}</span></div><div style="text-align:right;"><div style="font-weight:bold;color:var(--navy);">${fmt(total)}</div><div class="text-small">${pagas}/${parts.length} pagas</div></div></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div><div style="margin-top:14px;">${parts.map(p=>`<div class="parcela-row"><div class="parcela-num">${p.parcelaNum}</div><div class="parcela-info"><strong>${fmtDate(p.vencimento)}</strong></div><div class="parcela-valor">${fmt(p.valor)}</div><span class="badge ${p.status==='pago'?'badge-success':p.status==='atrasado'?'badge-danger':'badge-warning'}">${p.status}</span>${p.status!=='pago'?`<button class="btn btn-sm btn-gold" onclick="abrirPagar('${p.id}')">✅</button>`:''}</div>`).join('')}</div></div>`;
+  }).join('');
+}
+
+// ---- DASHBOARD ----
+function renderDashboard(){
+  const totalRec=STORE.boletos.filter(b=>b.status==='pago').reduce((s,b)=>s+Number(b.valor),0);
+  const totalPend=STORE.boletos.filter(b=>b.status==='pendente').reduce((s,b)=>s+Number(b.valor),0);
+  const atrList=STORE.boletos.filter(b=>b.status==='atrasado'||(b.status==='pendente'&&daysUntil(b.vencimento)<0));
+  const totalAtr=atrList.reduce((s,b)=>s+Number(b.valor),0);
+  const v7=STORE.boletos.filter(b=>b.status==='pendente'&&daysUntil(b.vencimento)>=0&&daysUntil(b.vencimento)<=7);
+  const now=new Date();const m=now.getMonth(),a=now.getFullYear();
+  const desp=STORE.despesas.filter(d=>{const dt=new Date(d.data);return dt.getMonth()===m&&dt.getFullYear()===a;}).reduce((s,d)=>s+Number(d.valor),0);
+  document.getElementById('dashboard-cards').innerHTML=`
+    <div class="card"><div class="card-label">Total Recebido</div><div class="card-value success">${fmt(totalRec)}</div></div>
+    <div class="card"><div class="card-label">A Receber</div><div class="card-value">${fmt(totalPend)}</div></div>
+    <div class="card"><div class="card-label">Em Atraso</div><div class="card-value danger">${fmt(totalAtr)}<br><span class="card-sub">${atrList.length} boleto(s)</span></div></div>
+    <div class="card"><div class="card-label">Vence em 7 dias</div><div class="card-value warning">${v7.length} boleto(s)</div></div>
+    <div class="card"><div class="card-label">Despesas do mês</div><div class="card-value danger">${fmt(desp)}</div></div>
+    <div class="card"><div class="card-label">Clientes</div><div class="card-value">${STORE.clientes.length}</div></div>`;
+  document.getElementById('dash-vencendo').innerHTML=v7.length?v7.slice(0,5).map(b=>{const cli=STORE.clientes.find(c=>c.id===b.clienteId);return`<tr><td>${cli?cli.nome:'—'}</td><td>${fmt(b.valor)}</td><td><span class="badge badge-warning">${fmtDate(b.vencimento)}</span></td></tr>`;}).join(''):'<tr><td colspan="3" style="text-align:center;color:var(--gray-400);padding:16px;font-size:13px;">✅ Nenhum vencimento próximo</td></tr>';
+  document.getElementById('dash-atraso').innerHTML=atrList.length?atrList.slice(0,5).map(b=>{const cli=STORE.clientes.find(c=>c.id===b.clienteId);return`<tr><td>${cli?cli.nome:'—'}</td><td>${fmt(b.valor)}</td><td><span class="badge badge-danger">${Math.abs(daysUntil(b.vencimento))}d</span></td></tr>`;}).join(''):'<tr><td colspan="3" style="text-align:center;color:var(--gray-400);padding:16px;font-size:13px;">✅ Sem atrasos</td></tr>';
+  const ultMovs=[];
+  STORE.boletos.filter(b=>b.status==='pago'&&b.pagtoData).slice(-5).forEach(b=>{const cli=STORE.clientes.find(c=>c.id===b.clienteId);ultMovs.push({data:b.pagtoData,desc:b.desc,tipo:'Recebimento',valor:b.valor,sinal:1});});
+  STORE.despesas.slice(-3).forEach(d=>ultMovs.push({data:d.data,desc:d.desc,tipo:'Despesa',valor:d.valor,sinal:-1}));
+  ultMovs.sort((a,b)=>a.data<b.data?1:-1);
+  document.getElementById('dash-mov').innerHTML=ultMovs.length?ultMovs.slice(0,8).map(m=>`<tr><td>${fmtDate(m.data)}</td><td>${m.desc}</td><td><span class="badge ${m.sinal>0?'badge-success':'badge-danger'}">${m.tipo}</span></td><td class="text-right" style="color:${m.sinal>0?'var(--success)':'var(--danger)'}"><strong>${m.sinal>0?'+':'-'}${fmt(m.valor)}</strong></td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--gray-400);padding:16px;font-size:13px;">Sem movimentações ainda</td></tr>';
+}
+
+// ---- ALERTAS ----
+function gerarAlertas(){
+  const alertas=[];
+  STORE.boletos.forEach(b=>{
+    if(b.status==='pago')return;
+    const days=daysUntil(b.vencimento);
+    const cli=STORE.clientes.find(c=>c.id===b.clienteId);
+    const nome=cli?cli.nome:'Cliente';
+    if(days<0)alertas.push({tipo:'danger',titulo:`Boleto em atraso — ${nome}`,msg:` | ${b.desc} | ${fmt(b.valor)} | Venceu ${fmtDate(b.vencimento)} (${Math.abs(days)} dias)`,action:`emailCobranca('${b.id}')`,actionLabel:'📧 Cobrar'});
+    else if(days<=parseInt(STORE.config.dias||3))alertas.push({tipo:'warning',titulo:`Vence em ${days} dia(s) — ${nome}`,msg:` | ${b.desc} | ${fmt(b.valor)} | Vence ${fmtDate(b.vencimento)}`,action:`emailCobranca('${b.id}')`,actionLabel:'📧 Avisar'});
+  });
+  STORE.despesas.filter(d=>d.rec==='mensal').forEach(d=>alertas.push({tipo:'warning',titulo:`Despesa recorrente — ${d.cat}`,msg:` | ${d.desc} | ${fmt(d.valor)}/mês`}));
+  return alertas;
+}
+function renderAlertas(){
+  const alertas=gerarAlertas();
+  const wrap=document.getElementById('alertas-list');
+  wrap.innerHTML=alertas.length?alertas.map(a=>`<div class="alert alert-${a.tipo}"><div class="alert-icon">${a.tipo==='danger'?'🚨':'⚠️'}</div><div class="alert-body"><strong>${a.titulo}</strong>${a.msg}</div>${a.action?`<button class="btn btn-sm btn-outline" style="flex-shrink:0;" onclick="${a.action}">${a.actionLabel}</button>`:''}</div>`).join(''):'<div class="empty-state"><div class="big">🎉</div>Nenhum alerta. Tudo em dia!</div>';
+}
+function updateBadges(){
+  const a=gerarAlertas();
+  document.getElementById('alert-badge').textContent=a.length;
+  document.getElementById('email-badge').textContent=a.filter(x=>x.tipo==='danger').length;
+}
+
+// ---- EMAIL via GMAIL ----
+function abrirGmail(to, subj, body){
+  const url='https://mail.google.com/mail/?view=cm&fs=1'
+    +'&to='+encodeURIComponent(to)
+    +'&su='+encodeURIComponent(subj)
+    +'&body='+encodeURIComponent(body);
+  window.open(url,'_blank');
+}
+function enviarEmail(){
+  const to=document.getElementById('m-email-to').value.trim();
+  const subj=document.getElementById('m-email-subj').value;
+  const body=document.getElementById('m-email-body').value;
+  if(!to){toast('Informe o e-mail do destinatário!','warning');return;}
+  abrirGmail(to,subj,body);
+  closeModal('modal-email');
+  toast('Gmail aberto — é só clicar em Enviar! ✉️','success');
+}
+function enviarEmailTeste(){
+  const to=document.getElementById('email-to').value.trim();
+  if(!to){toast('Informe o e-mail de destino!','warning');return;}
+  abrirGmail(to,document.getElementById('email-subj').value,document.getElementById('email-body').value);
+  toast('Gmail aberto — é só clicar em Enviar! ✉️','success');
+}
+function salvarConfig(){
+  STORE.config.email=document.getElementById('cfg-email').value;
+  STORE.config.dias=document.getElementById('cfg-dias').value;
+  STORE.config.nome=document.getElementById('cfg-nome').value;
+  fbSave('config',STORE.config);toast('Configurações salvas!','success');
+}
+
+// ---- FIREBASE LISTENERS ----
+function initFirebase(){
+  db.ref('clientes').on('value',snap=>{
+    STORE.clientes=[];
+    snap.forEach(c=>STORE.clientes.push(c.val()));
+    updateClienteSelect();
+    const pg=document.querySelector('.page.active');
+    if(pg&&pg.id==='page-clientes')renderClientes();
+    if(pg&&pg.id==='page-dashboard')renderDashboard();
+    updateBadges();
+  });
+  db.ref('boletos').on('value',snap=>{
+    STORE.boletos=[];
+    snap.forEach(b=>STORE.boletos.push(b.val()));
+    const pg=document.querySelector('.page.active');
+    if(pg&&pg.id==='page-boletos')renderBoletos();
+    if(pg&&pg.id==='page-dashboard')renderDashboard();
+    if(pg&&pg.id==='page-parcelamentos')renderParcelamentos();
+    if(pg&&pg.id==='page-caixa')renderCaixa();
+    updateBadges();
+  });
+  db.ref('despesas').on('value',snap=>{
+    STORE.despesas=[];
+    snap.forEach(d=>STORE.despesas.push(d.val()));
+    const pg=document.querySelector('.page.active');
+    if(pg&&pg.id==='page-despesas')renderDespesas();
+    if(pg&&pg.id==='page-dashboard')renderDashboard();
+    if(pg&&pg.id==='page-caixa')renderCaixa();
+    updateBadges();
+  });
+  db.ref('config').on('value',snap=>{
+    if(snap.val())Object.assign(STORE.config,snap.val());
+  });
+  db.ref('.info/connected').on('value',snap=>{
+    setSyncStatus(snap.val()?'online':'offline');
+  });
+  setTimeout(()=>{
+    document.getElementById('loading').style.display='none';
+    document.getElementById('caixa-mes').value=new Date().getMonth();
+    document.getElementById('caixa-ano').value=new Date().getFullYear();
+    document.getElementById('b-venc').value=today();
+    document.getElementById('d-data').value=today();
+    renderDashboard();
+  },2000);
+}
+
+initFirebase();
+</script>
+</body>
+</html>
