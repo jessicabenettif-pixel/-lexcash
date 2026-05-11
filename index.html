@@ -109,7 +109,15 @@
   .bottom-nav-more-item{display:flex;align-items:center;gap:12px;padding:12px 16px;color:rgba(255,255,255,0.8);font-size:14px;font-family:'Arial',sans-serif;cursor:pointer;border-radius:8px;}
   .bottom-nav-more-item:hover{background:rgba(255,255,255,0.1);}
   .bottom-nav-more-item.active{color:var(--gold-light);}
-  @media(max-width:700px){.bottom-nav{display:block;}}
+  @media(max-width:700px){.bottom-nav{display:block;}#hamburger-btn{display:block !important;}}
+  .mobile-menu-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;}
+  .mobile-menu-overlay.open{display:block;}
+  .mobile-menu-panel{position:fixed;left:0;top:0;bottom:0;width:260px;background:var(--navy-light);z-index:501;padding:20px 0;transform:translateX(-100%);transition:transform 0.3s;}
+  .mobile-menu-panel.open{transform:translateX(0);}
+  .mobile-menu-close{color:rgba(255,255,255,0.6);font-size:24px;padding:0 20px 16px;cursor:pointer;display:block;}
+  .mobile-nav-item{display:flex;align-items:center;gap:12px;padding:14px 20px;color:rgba(255,255,255,0.8);font-size:15px;cursor:pointer;font-family:'Arial',sans-serif;}
+  .mobile-nav-item:hover{background:rgba(255,255,255,0.1);}
+  .mobile-nav-section{font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:1.5px;padding:16px 20px 6px;font-family:'Arial',sans-serif;}
   .separator{border:none;border-top:1px solid var(--gray-100);margin:16px 0;}
   .chip{display:inline-flex;align-items:center;gap:4px;background:var(--info-bg);color:var(--info);padding:3px 10px;border-radius:20px;font-size:11px;font-family:'Arial',sans-serif;}
   .progress-bar{height:6px;background:var(--gray-100);border-radius:3px;overflow:hidden;margin-top:6px;}
@@ -137,6 +145,7 @@
 
 <div class="topbar">
   <div class="topbar-brand">⚖️ LexCash <span>Benetti Advocacia</span></div>
+  <button onclick="toggleMobileMenu()" style="background:transparent;border:1px solid rgba(201,168,76,0.4);color:var(--gold-light);border-radius:8px;padding:6px 12px;font-size:20px;cursor:pointer;display:none;" id="hamburger-btn">☰</button>
   <div class="topbar-actions">
     <div class="sync-status" id="sync-status">
       <div class="sync-dot" id="sync-dot"></div>
@@ -438,6 +447,23 @@ Benetti Advocacia</textarea>
   </div>
 </div>
 
+<!-- MOBILE MENU -->
+<div class="mobile-menu-overlay" id="mobile-overlay" onclick="closeMobileMenu()"></div>
+<div class="mobile-menu-panel" id="mobile-panel">
+  <span class="mobile-menu-close" onclick="closeMobileMenu()">✕ Fechar</span>
+  <div class="mobile-nav-section">Principal</div>
+  <div class="mobile-nav-item" onclick="showPage('dashboard');closeMobileMenu()">📊 Dashboard</div>
+  <div class="mobile-nav-item" onclick="showPage('alertas');closeMobileMenu()">🔔 Alertas</div>
+  <div class="mobile-nav-section">Cobranças</div>
+  <div class="mobile-nav-item" onclick="showPage('boletos');closeMobileMenu()">🧾 Boletos</div>
+  <div class="mobile-nav-item" onclick="showPage('parcelamentos');closeMobileMenu()">📋 Parcelamentos</div>
+  <div class="mobile-nav-section">Financeiro</div>
+  <div class="mobile-nav-item" onclick="showPage('clientes');closeMobileMenu()">👥 Clientes</div>
+  <div class="mobile-nav-item" onclick="showPage('despesas');closeMobileMenu()">💸 Despesas</div>
+  <div class="mobile-nav-item" onclick="showPage('caixa');closeMobileMenu()">💰 Fluxo de Caixa</div>
+  <div class="mobile-nav-section">Config.</div>
+  <div class="mobile-nav-item" onclick="showPage('config');closeMobileMenu()">⚙️ Configurações</div>
+</div>
 <div id="toast-container"></div>
 
 <!-- FIREBASE SDK -->
@@ -779,6 +805,14 @@ function salvarConfig(){
 }
 
 // ---- FIREBASE LISTENERS ----
+function toggleMobileMenu(){
+  document.getElementById('mobile-overlay').classList.toggle('open');
+  document.getElementById('mobile-panel').classList.toggle('open');
+}
+function closeMobileMenu(){
+  document.getElementById('mobile-overlay').classList.remove('open');
+  document.getElementById('mobile-panel').classList.remove('open');
+}
 function toggleBnMore(){
   const m=document.getElementById('bn-more-menu');
   m.classList.toggle('open');
