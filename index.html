@@ -156,6 +156,18 @@
   </div>
 </div>
 
+<!-- QUICK NAV MOBILE -->
+<div id="quick-nav" style="display:none;background:var(--navy-light);padding:8px 12px;overflow-x:auto;white-space:nowrap;border-bottom:2px solid var(--gold);">
+  <button onclick="showPage('dashboard')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;margin-right:6px;white-space:nowrap;font-family:Arial,sans-serif;">📊 Dashboard</button>
+  <button onclick="showPage('boletos')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;margin-right:6px;white-space:nowrap;font-family:Arial,sans-serif;">🧾 Boletos</button>
+  <button onclick="showPage('clientes')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;margin-right:6px;white-space:nowrap;font-family:Arial,sans-serif;">👥 Clientes</button>
+  <button onclick="showPage('alertas')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;margin-right:6px;white-space:nowrap;font-family:Arial,sans-serif;">🔔 Alertas</button>
+  <button onclick="showPage('despesas')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;margin-right:6px;white-space:nowrap;font-family:Arial,sans-serif;">💸 Despesas</button>
+  <button onclick="showPage('caixa')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;margin-right:6px;white-space:nowrap;font-family:Arial,sans-serif;">💰 Caixa</button>
+  <button onclick="showPage('parcelamentos')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;margin-right:6px;white-space:nowrap;font-family:Arial,sans-serif;">📋 Parcelas</button>
+  <button onclick="showPage('config')" style="background:transparent;color:var(--gold-light);border:1px solid rgba(201,168,76,0.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;white-space:nowrap;font-family:Arial,sans-serif;">⚙️ Config</button>
+</div>
+
 <div class="layout">
 <div class="sidebar">
   <div class="nav-section">Principal</div>
@@ -646,9 +658,10 @@ function addDespesa(){
   if(!valor||valor<=0){toast('Valor inválido!','warning');return;}
   if(!data){toast('Informe a data!','warning');return;}
   const id=uuid();
-  fbSave('despesas/'+id,{id,cat:document.getElementById('d-cat').value,desc,valor:valor.toFixed(2),data,rec:document.getElementById('d-rec').value});
+  const obj={id,cat:document.getElementById('d-cat').value,desc,valor:valor.toFixed(2),data,rec:document.getElementById('d-rec').value};
+  setSyncStatus('syncing');
+  db.ref('despesas/'+id).set(obj).then(()=>{setSyncStatus('online');toast('Despesa registrada!','success');}).catch(e=>{toast('Erro ao salvar!','warning');console.error(e);});
   document.getElementById('d-desc').value='';document.getElementById('d-valor').value='';
-  toast('Despesa registrada!','success');
 }
 function delDespesa(id){if(!confirm('Remover despesa?'))return;fbDel('despesas/'+id);}
 function renderDespesas(){
@@ -829,7 +842,7 @@ function updateBottomNav(id){
 function initFirebase(){
   db.ref('clientes').on('value',snap=>{
     STORE.clientes=[];
-    snap.forEach(c=>STORE.clientes.push(c.val()));
+    if(snap.exists())snap.forEach(c=>{const v=c.val();if(v&&v.id)STORE.clientes.push(v);});
     updateClienteSelect();
     const pg=document.querySelector('.page.active');
     if(pg&&pg.id==='page-clientes')renderClientes();
@@ -838,7 +851,7 @@ function initFirebase(){
   });
   db.ref('boletos').on('value',snap=>{
     STORE.boletos=[];
-    snap.forEach(b=>STORE.boletos.push(b.val()));
+    if(snap.exists())snap.forEach(b=>{const v=b.val();if(v&&v.id)STORE.boletos.push(v);});
     const pg=document.querySelector('.page.active');
     if(pg&&pg.id==='page-boletos')renderBoletos();
     if(pg&&pg.id==='page-dashboard')renderDashboard();
@@ -848,7 +861,13 @@ function initFirebase(){
   });
   db.ref('despesas').on('value',snap=>{
     STORE.despesas=[];
-    snap.forEach(d=>STORE.despesas.push(d.val()));
+    if(snap.exists()){
+      snap.forEach(child=>{
+        const d=child.val();
+        if(d&&d.id)STORE.despesas.push(d);
+      });
+    }
+    console.log('Despesas carregadas:',STORE.despesas.length);
     const pg=document.querySelector('.page.active');
     if(pg&&pg.id==='page-despesas')renderDespesas();
     if(pg&&pg.id==='page-dashboard')renderDashboard();
@@ -861,7 +880,14 @@ function initFirebase(){
   db.ref('.info/connected').on('value',snap=>{
     setSyncStatus(snap.val()?'online':'offline');
   });
-  setTimeout(()=>{
+  // Show mobile nav
+if(window.innerWidth <= 700){
+  document.getElementById('quick-nav').style.display='block';
+}
+window.addEventListener('resize',()=>{
+  document.getElementById('quick-nav').style.display=window.innerWidth<=700?'block':'none';
+});
+setTimeout(()=>{
     document.getElementById('loading').style.display='none';
     document.getElementById('caixa-mes').value=new Date().getMonth();
     document.getElementById('caixa-ano').value=new Date().getFullYear();
